@@ -39,22 +39,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        id: build
-        continue-on-error: true
-        run: |
-          set +e
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
-          code=${PIPESTATUS[0]}
-          exit $code
-
-      - name: Commit build log on failure
-        if: steps.build.outcome == 'failure'
-        run: |
-          git config user.name "XYTX CI"
-          git config user.email "ci@users.noreply.github.com"
-          git add build.log
-          git commit -m "ci: build log [skip ci]" || true
-          git push || true
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk XYTX-agent-debug.apk
