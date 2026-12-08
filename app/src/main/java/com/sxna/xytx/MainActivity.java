@@ -30,6 +30,13 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -38,6 +45,8 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String APP_VERSION = "1.0.6";
+    private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
     private static final String KEY_CUSTOM = "custom_url";
@@ -50,6 +59,8 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private ProgressBar progress;
+    private Toolbar toolbar;
+    private volatile boolean threadOpen = false;
     private ValueCallback<Uri[]> filePathCallback;
     private String baseUrl;
     private int siteIndex;
@@ -59,8 +70,12 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        Toolbar toolbar = findViewById(R.id.toolbar);
+        toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        toolbar.setNavigationOnClickListener(v -> {
+            if (threadOpen) webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
+            else finish();
+        });
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("XYTX 客服");
         }
@@ -83,11 +98,14 @@ public class MainActivity extends AppCompatActivity {
         requestRuntimePermissions();
         AgentService.start(this, baseUrl);
         maybeShowKeepAliveGuide();
+        checkForUpdate(false);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (webView != null && webView.canGoBack()) {
+                if (threadOpen) {
+                    webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
+                } else if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
                     finish();
@@ -98,6 +116,14 @@ public class MainActivity extends AppCompatActivity {
 
 
     private class AgentBridge {
+        @JavascriptInterface
+        public void setThreadOpen(final boolean open) {
+            runOnUiThread(() -> {
+                threadOpen = open;
+                if (toolbar != null) toolbar.setNavigationIcon(open ? R.drawable.ic_arrow_back : 0);
+            });
+        }
+
         @JavascriptInterface
         public void setTitle(final String title) {
             runOnUiThread(() -> {
@@ -300,6 +326,67 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+
+    private void checkForUpdate(boolean manual) {
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(UPDATE_API);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("User-Agent", "XYTX-Agent/" + APP_VERSION);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                if (conn.getResponseCode() != 200) throw new Exception("bad status");
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JSONObject d = new JSONObject(sb.toString());
+                String tag = d.optString("tag_name", "").replace("v", "").trim();
+                String page = d.optString("html_url", "https://github.com/sxna-web/XYTX/releases");
+                if (compareVersion(tag, APP_VERSION) > 0) {
+                    SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                    String dismissed = sp.getString("dismissed_update", "");
+                    if (!manual && tag.equals(dismissed)) return;
+                    runOnUiThread(() -> {
+                        new AlertDialog.Builder(this)
+                                .setTitle("发现新版本 v" + tag)
+                                .setMessage("当前 v" + APP_VERSION + "，建议更新到最新版。\n更新会打开浏览器下载 APK。")
+                                .setPositiveButton("去更新", (dialog, which) -> {
+                                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page))); } catch (Exception ignored) {}
+                                })
+                                .setNegativeButton("稍后", (dialog, which) -> sp.edit().putString("dismissed_update", tag).apply())
+                                .show();
+                    });
+                } else if (manual) {
+                    runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("检查更新").setMessage("已经是最新版本 v" + APP_VERSION).setPositiveButton("好", null).show());
+                }
+            } catch (Exception e) {
+                if (manual) runOnUiThread(() -> new AlertDialog.Builder(this).setTitle("检查更新").setMessage("检查失败，请稍后再试").setPositiveButton("好", null).show());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "xytx-update").start();
+    }
+
+    private int compareVersion(String a, String b) {
+        String[] aa = a.split("\\.");
+        String[] bb = b.split("\\.");
+        int n = Math.max(aa.length, bb.length);
+        for (int i = 0; i < n; i++) {
+            int x = i < aa.length ? parseIntSafe(aa[i]) : 0;
+            int y = i < bb.length ? parseIntSafe(bb[i]) : 0;
+            if (x != y) return x > y ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private int parseIntSafe(String s) {
+        try { return Integer.parseInt(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return 0; }
+    }
+
     private void maybeShowKeepAliveGuide() {
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (sp.getBoolean("keepalive_guide", false)) return;
@@ -346,6 +433,9 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (id == R.id.action_auto) {
             webView.evaluateJavascript("window.xytxOpenAuto && window.xytxOpenAuto()", null);
+            return true;
+        } else if (id == R.id.action_update) {
+            checkForUpdate(true);
             return true;
         } else if (id == R.id.action_notify) {
             webView.evaluateJavascript("window.xytxOpenNotify && window.xytxOpenNotify()", null);

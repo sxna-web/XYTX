@@ -21,6 +21,7 @@
         android:id="@+id/action_shop"
         android:title="前台商品"
         app:showAsAction="never" />
+    <item android:id="@+id/action_update" android:title="检查更新" app:showAsAction="never" />
     <item android:id="@+id/action_list" android:title="会话列表" app:showAsAction="never" />
     <item android:id="@+id/action_pin" android:title="置顶/取消置顶" app:showAsAction="never" />
     <item android:id="@+id/action_mute" android:title="免打扰/恢复提醒" app:showAsAction="never" />
