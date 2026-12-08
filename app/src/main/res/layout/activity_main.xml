@@ -9,16 +9,17 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@color/ink"
+        android:layout_height="48dp"
+        android:background="@color/topbar"
+        android:theme="@style/ThemeOverlay.AppCompat.Light"
         android:elevation="0dp"
-        app:titleTextColor="@color/white" />
+        app:titleTextColor="@color/ink" />
 
     <ProgressBar
         android:id="@+id/progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
+        android:layout_height="2dp"
         android:indeterminate="true"
         android:progressTint="@color/primary" />
 

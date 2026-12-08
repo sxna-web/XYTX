@@ -1,11 +1,13 @@
 <resources>
     <style name="Theme.XYTX" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/ink</item>
+        <item name="colorPrimary">@color/topbar</item>
+        <item name="colorPrimaryDark">@color/topbar</item>
         <item name="colorAccent">@color/primary</item>
-        <item name="android:statusBarColor">@color/ink</item>
-        <item name="android:navigationBarColor">@color/ink</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/topbar</item>
+        <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/page_bg</item>
+        <item name="android:actionBarSize">48dp</item>
     </style>
 </resources>

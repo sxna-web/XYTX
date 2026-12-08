@@ -1,6 +1,7 @@
 <resources>
     <color name="ink">#0F172A</color>
     <color name="primary">#2F6FED</color>
-    <color name="page_bg">#F5F7FB</color>
+    <color name="page_bg">#F7FBFF</color>
     <color name="white">#FFFFFF</color>
+    <color name="topbar">#F5FAFF</color>
 </resources>
