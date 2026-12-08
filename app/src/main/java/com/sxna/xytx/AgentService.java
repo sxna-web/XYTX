@@ -12,6 +12,7 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.os.IBinder;
 import android.os.Looper;
 import android.webkit.CookieManager;
@@ -40,6 +41,7 @@ public class AgentService extends Service {
     private String baseUrl = "";
     private boolean polling = false;
     private int lastUnread = 0;
+    private PowerManager.WakeLock wakeLock;
 
     private final Runnable poller = new Runnable() {
         @Override
@@ -78,6 +80,14 @@ public class AgentService extends Service {
         if (baseUrl.isEmpty()) {
             baseUrl = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_BASE, "");
         }
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "XYTX:agent");
+                wakeLock.setReferenceCounted(false);
+                wakeLock.acquire();
+            }
+        } catch (Exception ignored) {}
         handler.removeCallbacks(poller);
         handler.post(poller);
         return START_STICKY;
@@ -147,11 +157,14 @@ public class AgentService extends Service {
         nm.createNotificationChannel(service);
 
         AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
                 .build();
-        makeMessageChannel(nm, "xytx_messages_ding", "新客服消息 · 叮咚", RingtoneManager.TYPE_NOTIFICATION, attrs);
+        makeMessageChannel(nm, "xytx_messages_ding", "新客服消息 · 叮咚", RingtoneManager.TYPE_ALARM, attrs);
         makeMessageChannel(nm, "xytx_messages_chime", "新客服消息 · 清脆", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_pop", "新客服消息 · 气泡", RingtoneManager.TYPE_RINGTONE, attrs);
+        makeMessageChannel(nm, "xytx_messages_pop", "新客服消息 · 气泡", RingtoneManager.TYPE_ALARM, attrs);
+        makeMessageChannel(nm, "xytx_messages_alert", "新客服消息 · 响亮", RingtoneManager.TYPE_ALARM, attrs);
+        makeMessageChannel(nm, "xytx_messages_bright", "新客服消息 · 高音", RingtoneManager.TYPE_ALARM, attrs);
+        makeMessageChannel(nm, "xytx_messages_beep", "新客服消息 · 短促", RingtoneManager.TYPE_ALARM, attrs);
     }
 
 
@@ -188,7 +201,7 @@ public class AgentService extends Service {
     }
 
     private void notifyMessage(String preview, String conversation, int unread, String sound) {
-        String channel = "xytx_messages_" + ("chime".equals(sound) || "pop".equals(sound) ? sound : "ding");
+        String channel = "xytx_messages_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound)) ? sound : "ding");
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat_chat)
                 .setContentTitle("新客服消息")
@@ -206,6 +219,7 @@ public class AgentService extends Service {
 
     @Override
     public void onDestroy() {
+        try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         handler.removeCallbacks(poller);
         super.onDestroy();
     }

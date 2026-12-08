@@ -45,7 +45,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.1.0";
+    private static final String APP_VERSION = "1.1.1";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -127,6 +127,13 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 threadOpen = open;
                 if (toolbar != null) toolbar.setNavigationIcon(open ? getDrawable(R.drawable.ic_arrow_back) : null);
+            });
+        }
+
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
             });
         }
 
@@ -242,7 +249,10 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> request.grant(request.getResources()));
+                runOnUiThread(() -> {
+                    try { request.grant(request.getResources()); }
+                    catch (Exception e) { request.deny(); }
+                });
             }
         });
     }
