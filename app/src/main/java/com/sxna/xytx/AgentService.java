@@ -166,6 +166,9 @@ public class AgentService extends Service {
         makeMessageChannel(nm, "xytx_messages2_alert", "新客服消息 · 响亮", R.raw.xytx_alert, attrs);
         makeMessageChannel(nm, "xytx_messages2_bright", "新客服消息 · 高音", R.raw.xytx_bright, attrs);
         makeMessageChannel(nm, "xytx_messages2_beep", "新客服消息 · 短促", R.raw.xytx_beep, attrs);
+        makeMessageChannel(nm, "xytx_messages2_long", "新客服消息 · 2秒长音", R.raw.xytx_long, attrs);
+        makeMessageChannel(nm, "xytx_messages2_alarm2", "新客服消息 · 2秒警报", R.raw.xytx_alarm2, attrs);
+        makeMessageChannel(nm, "xytx_messages2_soft2", "新客服消息 · 2秒柔和", R.raw.xytx_soft2, attrs);
     }
 
 
@@ -203,7 +206,7 @@ public class AgentService extends Service {
     }
 
     private void notifyMessage(String preview, String conversation, int unread, String sound) {
-        String channel = "xytx_messages2_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound)) ? sound : "ding");
+        String channel = "xytx_messages2_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound) || "long".equals(sound) || "alarm2".equals(sound) || "soft2".equals(sound)) ? sound : "ding");
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat_chat)
                 .setContentTitle("新客服消息")
