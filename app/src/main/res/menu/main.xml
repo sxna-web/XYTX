@@ -2,6 +2,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_chat"
+        android:title="客服聊天"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_admin"
         android:title="商品后台"
         app:showAsAction="never" />
