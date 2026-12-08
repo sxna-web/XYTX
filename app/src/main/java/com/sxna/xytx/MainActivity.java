@@ -45,7 +45,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.0.6";
+    private static final String APP_VERSION = "1.0.8";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -72,10 +72,7 @@ public class MainActivity extends AppCompatActivity {
 
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        toolbar.setNavigationOnClickListener(v -> {
-            if (threadOpen) webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
-            else finish();
-        });
+        toolbar.setNavigationOnClickListener(v -> loadSupportList());
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("XYTX 客服");
         }
@@ -109,7 +106,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void handleOnBackPressed() {
                 if (threadOpen) {
-                    webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
+                    loadSupportList();
                 } else if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
@@ -125,7 +122,7 @@ public class MainActivity extends AppCompatActivity {
         public void setThreadOpen(final boolean open) {
             runOnUiThread(() -> {
                 threadOpen = open;
-                if (toolbar != null) toolbar.setNavigationIcon(open ? R.drawable.ic_arrow_back : 0);
+                if (toolbar != null) toolbar.setNavigationIcon(open ? getDrawable(R.drawable.ic_arrow_back) : null);
             });
         }
 
@@ -263,6 +260,11 @@ public class MainActivity extends AppCompatActivity {
             path += "&conversation=" + Uri.encode(conv);
         }
         webView.loadUrl(baseUrl + path);
+    }
+
+    private void loadSupportList() {
+        webView.loadUrl(baseUrl + "/support?app=1&list=1&_=" + System.currentTimeMillis());
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle("XYTX 客服");
     }
 
     private void selectSite() {
@@ -446,7 +448,7 @@ public class MainActivity extends AppCompatActivity {
             webView.evaluateJavascript("window.xytxOpenNotify && window.xytxOpenNotify()", null);
             return true;
         } else if (id == R.id.action_list) {
-            webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
+            loadSupportList();
             return true;
         } else if (id == R.id.action_pin) {
             webView.evaluateJavascript("window.xytxPin && window.xytxPin()", null);
