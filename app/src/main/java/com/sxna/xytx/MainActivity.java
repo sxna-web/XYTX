@@ -93,6 +93,11 @@ public class MainActivity extends AppCompatActivity {
         } else {
             baseUrl = resolveBase(sp, siteIndex);
         }
+        SharedPreferences cacheSp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (cacheSp.getInt("cache_version", 0) < 7) {
+            webView.clearCache(true);
+            cacheSp.edit().putInt("cache_version", 7).apply();
+        }
         loadSupport();
 
         requestRuntimePermissions();
@@ -252,7 +257,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadSupport() {
-        String path = "/support?app=1";
+        String path = "/support?app=1&_=" + System.currentTimeMillis();
         String conv = getIntent().getStringExtra("conversation");
         if (conv != null && !conv.isEmpty()) {
             path += "&conversation=" + Uri.encode(conv);
