@@ -13,4 +13,8 @@
     <item android:id="@+id/action_site" android:title="切换站点" app:showAsAction="never" />
     <item android:id="@+id/action_battery" android:title="电池优化白名单" app:showAsAction="never" />
     <item android:id="@+id/action_logout" android:title="退出并清除登录" app:showAsAction="never" />
+    <item android:id="@+id/action_admin" android:title="商品后台" android:visible="false" app:showAsAction="never" />
+    <item android:id="@+id/action_shop" android:title="前台商品" android:visible="false" app:showAsAction="never" />
+    <item android:id="@+id/action_custom" android:title="自定义地址" android:visible="false" app:showAsAction="never" />
+    <item android:id="@+id/action_reload" android:title="刷新" android:visible="false" app:showAsAction="never" />
 </menu>
