@@ -1,0 +1,202 @@
+package com.sxna.xytx;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.webkit.CookieManager;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+public class AgentService extends Service {
+    private static final String PREFS = "xytx_agent";
+    private static final String KEY_BASE = "service_base";
+    private static final String KEY_LAST_UNREAD = "last_unread";
+    private static final String CHANNEL_SERVICE = "xytx_service";
+    private static final String CHANNEL_MESSAGES = "xytx_messages";
+    private static final int FOREGROUND_ID = 1001;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private String baseUrl = "";
+    private boolean polling = false;
+    private int lastUnread = 0;
+
+    private final Runnable poller = new Runnable() {
+        @Override
+        public void run() {
+            pollOnce();
+            handler.postDelayed(this, 8000L);
+        }
+    };
+
+    public static void start(Context context, String baseUrl) {
+        Intent i = new Intent(context, AgentService.class);
+        i.putExtra("base_url", baseUrl);
+        try {
+            ContextCompat.startForegroundService(context, i);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createChannels();
+        startForeground(FOREGROUND_ID, foregroundNotification());
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            String b = intent.getStringExtra("base_url");
+            if (b != null && b.startsWith("https://")) {
+                baseUrl = trimSlash(b);
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_BASE, baseUrl).apply();
+                lastUnread = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_LAST_UNREAD, 0);
+            }
+        }
+        if (baseUrl.isEmpty()) {
+            baseUrl = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_BASE, "");
+        }
+        handler.removeCallbacks(poller);
+        handler.post(poller);
+        return START_STICKY;
+    }
+
+    private String trimSlash(String s) {
+        String v = s.trim();
+        while (v.endsWith("/")) v = v.substring(0, v.length() - 1);
+        return v;
+    }
+
+    private void pollOnce() {
+        if (polling || baseUrl.isEmpty()) return;
+        final String base = baseUrl;
+        final String cookie = CookieManager.getInstance().getCookie(base);
+        if (cookie == null || cookie.isEmpty()) return;
+        polling = true;
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(base + "/api/support/notifications");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("Cookie", cookie);
+                conn.setRequestProperty("Accept", "application/json");
+                int code = conn.getResponseCode();
+                if (code != 200) return;
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JSONObject data = new JSONObject(sb.toString());
+                int unread = data.optInt("unread", 0);
+                String preview = data.optString("preview", "收到一条新消息");
+                String conversation = data.optString("conversation", "");
+                if (unread > lastUnread && unread > 0) {
+                    notifyMessage(preview, conversation);
+                }
+                lastUnread = unread;
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_LAST_UNREAD, lastUnread).apply();
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+                polling = false;
+            }
+        }, "xytx-poll").start();
+    }
+
+    private void createChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null) return;
+
+        NotificationChannel service = new NotificationChannel(
+                CHANNEL_SERVICE, "客服在线", NotificationManager.IMPORTANCE_LOW);
+        service.setDescription("保持客服连接");
+        service.setShowBadge(false);
+        nm.createNotificationChannel(service);
+
+        NotificationChannel messages = new NotificationChannel(
+                CHANNEL_MESSAGES, "新客服消息", NotificationManager.IMPORTANCE_HIGH);
+        messages.setDescription("访客发来的新消息");
+        messages.enableVibration(true);
+        messages.setShowBadge(true);
+        AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build();
+        messages.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), attrs);
+        nm.createNotificationChannel(messages);
+    }
+
+    private PendingIntent openIntent(String conversation) {
+        Intent i = new Intent(this, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra("base_url", baseUrl);
+        if (conversation != null && !conversation.isEmpty()) {
+            i.putExtra("conversation", conversation);
+        }
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(this, 2, i, flags);
+    }
+
+    private Notification foregroundNotification() {
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_SERVICE)
+                .setSmallIcon(R.drawable.ic_stat_chat)
+                .setContentTitle("XYTX 客服在线")
+                .setContentText("正在后台等待访客消息")
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentIntent(openIntent(""));
+        return b.build();
+    }
+
+    private void notifyMessage(String preview, String conversation) {
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_MESSAGES)
+                .setSmallIcon(R.drawable.ic_stat_chat)
+                .setContentTitle("新客服消息")
+                .setContentText(preview)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(preview))
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND | NotificationCompat.DEFAULT_VIBRATE)
+                .setContentIntent(openIntent(conversation));
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+    }
+
+    @Override
+    public void onDestroy() {
+        handler.removeCallbacks(poller);
+        super.onDestroy();
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

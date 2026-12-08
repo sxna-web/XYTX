@@ -1,0 +1,359 @@
+package com.sxna.xytx;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+public class MainActivity extends AppCompatActivity {
+    private static final String PREFS = "xytx_agent";
+    private static final String KEY_SITE = "site_index";
+    private static final String KEY_CUSTOM = "custom_url";
+    private static final String[] SITES = {
+            "https://navshop.xingchi.work",
+            "https://navshop2.xingchi.work"
+    };
+    private static final int FILE_CHOOSER = 1001;
+    private static final int REQ_PERMS = 2001;
+
+    private WebView webView;
+    private ProgressBar progress;
+    private ValueCallback<Uri[]> filePathCallback;
+    private String baseUrl;
+    private int siteIndex;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("XYTX 客服");
+        }
+
+        progress = findViewById(R.id.progress);
+        webView = findViewById(R.id.webView);
+        setupWebView();
+
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        siteIndex = readBase(sp);
+        String extraBase = getIntent().getStringExtra("base_url");
+        if (extraBase != null && extraBase.startsWith("https://")) {
+            baseUrl = trimSlash(extraBase);
+        } else {
+            baseUrl = resolveBase(sp, siteIndex);
+        }
+        loadSupport();
+
+        requestRuntimePermissions();
+        AgentService.start(this, baseUrl);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    finish();
+                }
+            }
+        });
+    }
+
+    private int readBase(SharedPreferences sp) {
+        int idx = sp.getInt(KEY_SITE, 0);
+        return idx == 1 ? 1 : 0;
+    }
+
+    private String resolveBase(SharedPreferences sp, int idx) {
+        String custom = sp.getString(KEY_CUSTOM, "");
+        if (custom != null && custom.startsWith("https://")) return trimSlash(custom);
+        return SITES[idx];
+    }
+
+    private String trimSlash(String url) {
+        String s = url.trim();
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void setupWebView() {
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setUserAgentString(s.getUserAgentString() + " XYTXAgent/1.0");
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(webView, true);
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String host = uri.getHost();
+                if ("navshop.xingchi.work".equalsIgnoreCase(host)
+                        || "navshop2.xingchi.work".equalsIgnoreCase(host)) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (ActivityNotFoundException ignored) {
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                progress.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    progress.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+                if (!request.isForMainFrame()) return;
+                String path = request.getUrl().getPath();
+                if (path != null && path.startsWith("/support") && errorResponse.getStatusCode() == 404) {
+                    showPendingPage();
+                }
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                progress.setProgress(newProgress);
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             WebChromeClient.FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(intent, FILE_CHOOSER);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> request.grant(request.getResources()));
+            }
+        });
+    }
+
+    private void showPendingPage() {
+        String html = "<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                + "<style>body{font-family:-apple-system,sans-serif;background:#f5f7fb;color:#0f172a;padding:28px;line-height:1.7}"
+                + "h2{font-size:20px}button{border:0;border-radius:10px;background:#2f6fed;color:#fff;padding:12px 18px;font-size:15px}"
+                + ".box{background:#fff;border-radius:14px;padding:22px;box-shadow:0 10px 30px rgba(15,23,42,.08)}</style>"
+                + "<div class='box'><h2>客服页面正在接入</h2><p>客服聊天后端还没有上线。上线后这个入口会自动打开。</p>"
+                + "<button onclick='location.reload()'>重新加载</button></div>";
+        webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null);
+    }
+
+    private void loadSupport() {
+        String path = "/support";
+        String conv = getIntent().getStringExtra("conversation");
+        if (conv != null && !conv.isEmpty()) {
+            path += "?conversation=" + Uri.encode(conv);
+        }
+        webView.loadUrl(baseUrl + path);
+    }
+
+    private void selectSite() {
+        String[] labels = {"第一套 · navshop.xingchi.work", "第二套 · navshop2.xingchi.work"};
+        new AlertDialog.Builder(this)
+                .setTitle("选择客服站点")
+                .setSingleChoiceItems(labels, siteIndex, (dialog, which) -> {
+                    siteIndex = which;
+                    SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                    sp.edit().putInt(KEY_SITE, which).remove(KEY_CUSTOM).apply();
+                    baseUrl = SITES[which];
+                    dialog.dismiss();
+                    AgentService.start(MainActivity.this, baseUrl);
+                    loadSupport();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void customUrl() {
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_CUSTOM, ""));
+        input.setHint("https://你的客服地址");
+        FrameLayout wrap = new FrameLayout(this);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrap.setPadding(pad, pad / 2, pad, 0);
+        wrap.addView(input);
+        new AlertDialog.Builder(this)
+                .setTitle("自定义客服地址")
+                .setView(wrap)
+                .setPositiveButton("保存", (d, w) -> {
+                    String u = input.getText().toString().trim();
+                    if (!u.startsWith("https://")) return;
+                    u = trimSlash(u);
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_CUSTOM, u).apply();
+                    baseUrl = u;
+                    AgentService.start(this, baseUrl);
+                    loadSupport();
+                })
+                .setNeutralButton("恢复默认", (d, w) -> {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_CUSTOM).apply();
+                    baseUrl = SITES[siteIndex];
+                    AgentService.start(this, baseUrl);
+                    loadSupport();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void requestRuntimePermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            list.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            list.add(Manifest.permission.CAMERA);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            list.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!list.isEmpty()) {
+            ActivityCompat.requestPermissions(this, list.toArray(new String[0]), REQ_PERMS);
+        }
+    }
+
+    private void openBatterySettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void logout() {
+        CookieManager.getInstance().removeAllCookies(null);
+        CookieManager.getInstance().flush();
+        webView.clearCache(true);
+        webView.loadUrl(baseUrl + "/login");
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_site) {
+            selectSite();
+            return true;
+        } else if (id == R.id.action_custom) {
+            customUrl();
+            return true;
+        } else if (id == R.id.action_reload) {
+            loadSupport();
+            return true;
+        } else if (id == R.id.action_battery) {
+            openBatterySettings();
+            return true;
+        } else if (id == R.id.action_logout) {
+            logout();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER) {
+            if (filePathCallback != null) {
+                Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                filePathCallback.onReceiveValue(result);
+                filePathCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String b = intent.getStringExtra("base_url");
+        if (b != null && b.startsWith("https://")) {
+            baseUrl = trimSlash(b);
+            AgentService.start(this, baseUrl);
+            loadSupport();
+        }
+    }
+}
