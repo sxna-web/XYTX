@@ -80,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
 
         requestRuntimePermissions();
         AgentService.start(this, baseUrl);
+        maybeShowKeepAliveGuide();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -211,10 +212,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadSupport() {
-        String path = "/support";
+        String path = "/support?app=1";
         String conv = getIntent().getStringExtra("conversation");
         if (conv != null && !conv.isEmpty()) {
-            path += "?conversation=" + Uri.encode(conv);
+            path += "&conversation=" + Uri.encode(conv);
         }
         webView.loadUrl(baseUrl + path);
     }
@@ -284,6 +285,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+
+    private void maybeShowKeepAliveGuide() {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (sp.getBoolean("keepalive_guide", false)) return;
+        sp.edit().putBoolean("keepalive_guide", true).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("让消息及时到达")
+                .setMessage("建议完成 3 项设置：\n\n1. 允许通知和声音\n2. 电池优化选择“不限制/允许后台运行”\n3. 系统设置里允许自启动\n\n国产手机还需要在最近任务里锁定本应用。")
+                .setPositiveButton("去设置", (d, w) -> openBatterySettings())
+                .setNegativeButton("稍后", null)
+                .show();
+    }
+
     private void openBatterySettings() {
         try {
             Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
@@ -314,7 +328,13 @@ public class MainActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_chat) {
-            webView.loadUrl(baseUrl + "/support");
+            loadSupport();
+            return true;
+        } else if (id == R.id.action_auto) {
+            webView.evaluateJavascript("window.xytxOpenAuto && window.xytxOpenAuto()", null);
+            return true;
+        } else if (id == R.id.action_notify) {
+            webView.evaluateJavascript("window.xytxOpenNotify && window.xytxOpenNotify()", null);
             return true;
         } else if (id == R.id.action_admin) {
             webView.loadUrl(baseUrl + "/admin");
@@ -329,7 +349,7 @@ public class MainActivity extends AppCompatActivity {
             customUrl();
             return true;
         } else if (id == R.id.action_reload) {
-            loadSupport();
+            webView.evaluateJavascript("window.xytxReload ? window.xytxReload() : location.reload()", null);
             return true;
         } else if (id == R.id.action_battery) {
             openBatterySettings();

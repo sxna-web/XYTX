@@ -115,10 +115,12 @@ public class AgentService extends Service {
                 int unread = data.optInt("unread", 0);
                 String preview = data.optString("preview", "收到一条新消息");
                 String conversation = data.optString("conversation", "");
+                boolean notifyEnabled = data.optBoolean("enabled", true);
+                String sound = data.optString("sound", "ding");
                 if (unread == 0) {
                     lastUnread = 0;
                 } else {
-                    if (unread > lastUnread) notifyMessage(preview, conversation);
+                    if (unread > lastUnread && notifyEnabled) notifyMessage(preview, conversation, unread, sound);
                     lastUnread = unread;
                 }
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_LAST_UNREAD, lastUnread).apply();
@@ -141,16 +143,22 @@ public class AgentService extends Service {
         service.setShowBadge(false);
         nm.createNotificationChannel(service);
 
-        NotificationChannel messages = new NotificationChannel(
-                CHANNEL_MESSAGES, "新客服消息", NotificationManager.IMPORTANCE_HIGH);
-        messages.setDescription("访客发来的新消息");
-        messages.enableVibration(true);
-        messages.setShowBadge(true);
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .build();
-        messages.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), attrs);
-        nm.createNotificationChannel(messages);
+        makeMessageChannel(nm, "xytx_messages_ding", "新客服消息 · 叮咚", RingtoneManager.TYPE_NOTIFICATION, attrs);
+        makeMessageChannel(nm, "xytx_messages_chime", "新客服消息 · 清脆", RingtoneManager.TYPE_ALARM, attrs);
+        makeMessageChannel(nm, "xytx_messages_pop", "新客服消息 · 气泡", RingtoneManager.TYPE_RINGTONE, attrs);
+    }
+
+
+    private void makeMessageChannel(NotificationManager nm, String id, String name, int soundType, AudioAttributes attrs) {
+        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("访客发来的新消息");
+        ch.enableVibration(true);
+        ch.setShowBadge(true);
+        ch.setSound(RingtoneManager.getDefaultUri(soundType), attrs);
+        nm.createNotificationChannel(ch);
     }
 
     private PendingIntent openIntent(String conversation) {
@@ -176,13 +184,16 @@ public class AgentService extends Service {
         return b.build();
     }
 
-    private void notifyMessage(String preview, String conversation) {
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_MESSAGES)
+    private void notifyMessage(String preview, String conversation, int unread, String sound) {
+        String channel = "xytx_messages_" + ("chime".equals(sound) || "pop".equals(sound) ? sound : "ding");
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat_chat)
                 .setContentTitle("新客服消息")
                 .setContentText(preview)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(preview))
                 .setAutoCancel(true)
+                .setNumber(unread)
+                .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_SOUND | NotificationCompat.DEFAULT_VIBRATE)
                 .setContentIntent(openIntent(conversation));

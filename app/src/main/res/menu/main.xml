@@ -6,6 +6,14 @@
         android:title="客服聊天"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_auto"
+        android:title="自动回复"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_notify"
+        android:title="提醒设置"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_admin"
         android:title="商品后台"
         app:showAsAction="never" />
