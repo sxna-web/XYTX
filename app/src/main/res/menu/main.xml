@@ -1,50 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-    <item
-        android:id="@+id/action_chat"
-        android:title="客服聊天"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_auto"
-        android:title="自动回复"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_notify"
-        android:title="提醒设置"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_admin"
-        android:title="商品后台"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_shop"
-        android:title="前台商品"
-        app:showAsAction="never" />
-    <item android:id="@+id/action_update" android:title="检查更新" app:showAsAction="never" />
+    <item android:id="@+id/action_chat" android:title="客服聊天" app:showAsAction="never" />
     <item android:id="@+id/action_list" android:title="会话列表" app:showAsAction="never" />
-    <item android:id="@+id/action_pin" android:title="置顶/取消置顶" app:showAsAction="never" />
-    <item android:id="@+id/action_mute" android:title="免打扰/恢复提醒" app:showAsAction="never" />
-    <item android:id="@+id/action_clear" android:title="清空聊天记录" app:showAsAction="never" />
-    <item android:id="@+id/action_delete" android:title="删除访客会话" app:showAsAction="never" />
-    <item
-        android:id="@+id/action_site"
-        android:title="切换站点"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_custom"
-        android:title="自定义客服地址"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_reload"
-        android:title="刷新"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_battery"
-        android:title="电池优化白名单"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_logout"
-        android:title="退出并清除登录"
-        app:showAsAction="never" />
+    <item android:id="@+id/action_auto" android:title="自动回复" app:showAsAction="never" />
+    <item android:id="@+id/action_notify" android:title="提醒设置" app:showAsAction="never" />
+    <item android:id="@+id/action_update" android:title="检查更新" app:showAsAction="never" />
+    <item android:title="更多">
+        <menu>
+            <item android:id="@+id/action_pin" android:title="置顶/取消置顶" app:showAsAction="never" />
+            <item android:id="@+id/action_mute" android:title="免打扰/恢复提醒" app:showAsAction="never" />
+            <item android:id="@+id/action_clear" android:title="清空聊天记录" app:showAsAction="never" />
+            <item android:id="@+id/action_delete" android:title="删除访客会话" app:showAsAction="never" />
+            <item android:id="@+id/action_admin" android:title="商品后台" app:showAsAction="never" />
+            <item android:id="@+id/action_shop" android:title="前台商品" app:showAsAction="never" />
+            <item android:id="@+id/action_site" android:title="切换站点" app:showAsAction="never" />
+            <item android:id="@+id/action_custom" android:title="自定义客服地址" app:showAsAction="never" />
+            <item android:id="@+id/action_reload" android:title="刷新" app:showAsAction="never" />
+            <item android:id="@+id/action_battery" android:title="电池优化白名单" app:showAsAction="never" />
+            <item android:id="@+id/action_logout" android:title="退出并清除登录" app:showAsAction="never" />
+        </menu>
+    </item>
 </menu>

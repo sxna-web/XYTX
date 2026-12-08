@@ -45,7 +45,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.0.9";
+    private static final String APP_VERSION = "1.1.0";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -72,7 +72,11 @@ public class MainActivity extends AppCompatActivity {
 
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        toolbar.setNavigationOnClickListener(v -> loadSupportList());
+        toolbar.setNavigationOnClickListener(v -> {
+            webView.evaluateJavascript("(function(){if(window.xytxList){window.xytxList();return 'ok';}return 'no';})()", value -> {
+                if (value == null || !value.contains("ok")) loadSupportList();
+            });
+        });
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("XYTX 客服");
         }
@@ -106,7 +110,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void handleOnBackPressed() {
                 if (threadOpen) {
-                    loadSupportList();
+                    webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
                 } else if (webView != null && webView.canGoBack()) {
                     webView.goBack();
                 } else {
@@ -448,7 +452,7 @@ public class MainActivity extends AppCompatActivity {
             webView.evaluateJavascript("window.xytxOpenNotify && window.xytxOpenNotify()", null);
             return true;
         } else if (id == R.id.action_list) {
-            loadSupportList();
+            webView.evaluateJavascript("window.xytxList ? window.xytxList() : (location.href='" + baseUrl + "/support?app=1&list=1')", null);
             return true;
         } else if (id == R.id.action_pin) {
             webView.evaluateJavascript("window.xytxPin && window.xytxPin()", null);

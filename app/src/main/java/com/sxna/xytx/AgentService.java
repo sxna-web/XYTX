@@ -18,6 +18,7 @@ import android.webkit.CookieManager;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import me.leolin.shortcutbadger.ShortcutBadger;
 import androidx.core.content.ContextCompat;
 
 import org.json.JSONObject;
@@ -119,9 +120,11 @@ public class AgentService extends Service {
                 String sound = data.optString("sound", "ding");
                 if (unread == 0) {
                     lastUnread = 0;
+                    try { ShortcutBadger.removeCount(AgentService.this); } catch (Exception ignored) {}
                 } else {
                     if (unread > lastUnread && notifyEnabled) notifyMessage(preview, conversation, unread, sound);
                     lastUnread = unread;
+                    try { ShortcutBadger.applyCount(AgentService.this, unread); } catch (Exception ignored) {}
                 }
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_LAST_UNREAD, lastUnread).apply();
             } catch (Exception ignored) {
