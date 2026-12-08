@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.PowerManager;
@@ -159,21 +160,22 @@ public class AgentService extends Service {
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .build();
-        makeMessageChannel(nm, "xytx_messages_ding", "新客服消息 · 叮咚", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_chime", "新客服消息 · 清脆", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_pop", "新客服消息 · 气泡", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_alert", "新客服消息 · 响亮", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_bright", "新客服消息 · 高音", RingtoneManager.TYPE_ALARM, attrs);
-        makeMessageChannel(nm, "xytx_messages_beep", "新客服消息 · 短促", RingtoneManager.TYPE_ALARM, attrs);
+        makeMessageChannel(nm, "xytx_messages2_ding", "新客服消息 · 叮咚", R.raw.xytx_ding, attrs);
+        makeMessageChannel(nm, "xytx_messages2_chime", "新客服消息 · 清脆", R.raw.xytx_chime, attrs);
+        makeMessageChannel(nm, "xytx_messages2_pop", "新客服消息 · 气泡", R.raw.xytx_pop, attrs);
+        makeMessageChannel(nm, "xytx_messages2_alert", "新客服消息 · 响亮", R.raw.xytx_alert, attrs);
+        makeMessageChannel(nm, "xytx_messages2_bright", "新客服消息 · 高音", R.raw.xytx_bright, attrs);
+        makeMessageChannel(nm, "xytx_messages2_beep", "新客服消息 · 短促", R.raw.xytx_beep, attrs);
     }
 
 
-    private void makeMessageChannel(NotificationManager nm, String id, String name, int soundType, AudioAttributes attrs) {
+    private void makeMessageChannel(NotificationManager nm, String id, String name, int soundRes, AudioAttributes attrs) {
         NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("访客发来的新消息");
         ch.enableVibration(true);
         ch.setShowBadge(true);
-        ch.setSound(RingtoneManager.getDefaultUri(soundType), attrs);
+        ch.enableLights(true);
+        ch.setSound(Uri.parse("android.resource://" + getPackageName() + "/" + soundRes), attrs);
         nm.createNotificationChannel(ch);
     }
 
@@ -201,7 +203,7 @@ public class AgentService extends Service {
     }
 
     private void notifyMessage(String preview, String conversation, int unread, String sound) {
-        String channel = "xytx_messages_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound)) ? sound : "ding");
+        String channel = "xytx_messages2_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound)) ? sound : "ding");
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat_chat)
                 .setContentTitle("新客服消息")
@@ -211,7 +213,7 @@ public class AgentService extends Service {
                 .setNumber(unread)
                 .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setDefaults(NotificationCompat.DEFAULT_SOUND | NotificationCompat.DEFAULT_VIBRATE)
+                .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
                 .setContentIntent(openIntent(conversation));
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
