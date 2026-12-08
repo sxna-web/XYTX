@@ -6,3 +6,7 @@ local.properties
 .idea/
 .DS_Store
 build.log
+
+# local signing secrets
+/.signing/
+/.signing2/
