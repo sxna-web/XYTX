@@ -3,8 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:id="@+id/action_chat" android:title="客服聊天" app:showAsAction="never" />
     <item android:id="@+id/action_list" android:title="会话列表" app:showAsAction="never" />
-    <item android:id="@+id/action_auto" android:title="自动回复" app:showAsAction="never" />
-    <item android:id="@+id/action_notify" android:title="提醒设置" app:showAsAction="never" />
+    <item android:id="@+id/action_auto" android:title="自动回复" android:icon="@drawable/ic_auto" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_notify" android:title="提醒设置" android:icon="@drawable/ic_bell" app:showAsAction="ifRoom" />
     <item android:id="@+id/action_update" android:title="检查更新" app:showAsAction="never" />
     <item android:id="@+id/action_pin" android:title="置顶/取消置顶" app:showAsAction="never" />
     <item android:id="@+id/action_mute" android:title="免打扰/恢复提醒" app:showAsAction="never" />
