@@ -2,6 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_admin"
+        android:title="商品后台"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_shop"
+        android:title="前台商品"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_site"
         android:title="切换站点"
         app:showAsAction="never" />

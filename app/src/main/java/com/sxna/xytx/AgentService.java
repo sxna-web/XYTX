@@ -115,10 +115,12 @@ public class AgentService extends Service {
                 int unread = data.optInt("unread", 0);
                 String preview = data.optString("preview", "收到一条新消息");
                 String conversation = data.optString("conversation", "");
-                if (unread > lastUnread && unread > 0) {
-                    notifyMessage(preview, conversation);
+                if (unread == 0) {
+                    lastUnread = 0;
+                } else {
+                    if (unread > lastUnread) notifyMessage(preview, conversation);
+                    lastUnread = unread;
                 }
-                lastUnread = unread;
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_LAST_UNREAD, lastUnread).apply();
             } catch (Exception ignored) {
             } finally {

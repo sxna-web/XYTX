@@ -313,7 +313,13 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_site) {
+        if (id == R.id.action_admin) {
+            webView.loadUrl(baseUrl + "/admin");
+            return true;
+        } else if (id == R.id.action_shop) {
+            webView.loadUrl(baseUrl + "/");
+            return true;
+        } else if (id == R.id.action_site) {
             selectSite();
             return true;
         } else if (id == R.id.action_custom) {
