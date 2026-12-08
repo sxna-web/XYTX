@@ -17,6 +17,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -67,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
         progress = findViewById(R.id.progress);
         webView = findViewById(R.id.webView);
         setupWebView();
+        webView.addJavascriptInterface(new AgentBridge(), "AndroidAgent");
 
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         siteIndex = readBase(sp);
@@ -92,6 +94,18 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+
+    private class AgentBridge {
+        @JavascriptInterface
+        public void setTitle(final String title) {
+            runOnUiThread(() -> {
+                if (getSupportActionBar() != null) {
+                    getSupportActionBar().setTitle(title == null || title.isEmpty() ? "XYTX 客服" : title);
+                }
+            });
+        }
     }
 
     private int readBase(SharedPreferences sp) {
@@ -335,6 +349,21 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (id == R.id.action_notify) {
             webView.evaluateJavascript("window.xytxOpenNotify && window.xytxOpenNotify()", null);
+            return true;
+        } else if (id == R.id.action_list) {
+            webView.evaluateJavascript("window.xytxList && window.xytxList()", null);
+            return true;
+        } else if (id == R.id.action_pin) {
+            webView.evaluateJavascript("window.xytxPin && window.xytxPin()", null);
+            return true;
+        } else if (id == R.id.action_mute) {
+            webView.evaluateJavascript("window.xytxMute && window.xytxMute()", null);
+            return true;
+        } else if (id == R.id.action_delete) {
+            webView.evaluateJavascript("window.xytxDelete && window.xytxDelete()", null);
+            return true;
+        } else if (id == R.id.action_clear) {
+            webView.evaluateJavascript("window.xytxClear && window.xytxClear()", null);
             return true;
         } else if (id == R.id.action_admin) {
             webView.loadUrl(baseUrl + "/admin");
