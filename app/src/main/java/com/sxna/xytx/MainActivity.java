@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableString;
 import android.provider.Settings;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -45,7 +46,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.0";
+    private static final String APP_VERSION = "1.2.1";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -134,6 +135,17 @@ public class MainActivity extends AppCompatActivity {
         public void openUrl(final String url) {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void setPresenceTitle(final boolean online, final String suffix) {
+            runOnUiThread(() -> {
+                try {
+                    SpannableString s = new SpannableString("● " + (suffix == null ? "" : suffix));
+                    s.setSpan(new android.text.style.ForegroundColorSpan(online ? 0xFF22C55E : 0xFF94A3B8), 0, 1, 0);
+                    if (getSupportActionBar() != null) getSupportActionBar().setTitle(s);
+                } catch (Exception ignored) {}
             });
         }
 
@@ -443,10 +455,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main, menu);
-        MenuItem welcome = menu.findItem(R.id.action_auto);
-        if (welcome != null && welcome.getActionView() != null) {
-            welcome.getActionView().setOnClickListener(v -> webView.evaluateJavascript("window.xytxOpenAuto && window.xytxOpenAuto()", null));
-        }
         return true;
     }
 

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_notify" android:title="新消息提醒设置" android:icon="@drawable/ic_bell" app:showAsAction="never" />
     <item android:id="@+id/action_chat" android:title="客服聊天" app:showAsAction="never" />
     <item android:id="@+id/action_list" android:title="会话列表" app:showAsAction="never" />
-    <item android:id="@+id/action_auto" android:title="欢迎语" app:actionLayout="@layout/action_welcome" app:showAsAction="always" />
-    <item android:id="@+id/action_notify" android:title="提醒设置" android:icon="@drawable/ic_bell" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_auto" android:title="欢迎语" android:visible="false" app:showAsAction="never" />
     <item android:id="@+id/action_update" android:title="检查更新" app:showAsAction="never" />
     <item android:id="@+id/action_pin" android:title="置顶/取消置顶" app:showAsAction="never" />
     <item android:id="@+id/action_mute" android:title="免打扰/恢复提醒" app:showAsAction="never" />
@@ -13,8 +13,8 @@
     <item android:id="@+id/action_site" android:title="切换站点" app:showAsAction="never" />
     <item android:id="@+id/action_battery" android:title="电池优化白名单" app:showAsAction="never" />
     <item android:id="@+id/action_logout" android:title="退出并清除登录" app:showAsAction="never" />
-    <item android:id="@+id/action_admin" android:title="商品后台" android:visible="false" app:showAsAction="never" />
-    <item android:id="@+id/action_shop" android:title="前台商品" android:visible="false" app:showAsAction="never" />
+    <item android:id="@+id/action_admin" android:title="商品后台" android:icon="@drawable/ic_admin" app:showAsAction="always" />
+    <item android:id="@+id/action_shop" android:title="商城" android:icon="@drawable/ic_shop" app:showAsAction="always" />
     <item android:id="@+id/action_custom" android:title="自定义地址" android:visible="false" app:showAsAction="never" />
-    <item android:id="@+id/action_reload" android:title="刷新" android:visible="false" app:showAsAction="never" />
+    <item android:id="@+id/action_reload" android:title="刷新" android:icon="@drawable/ic_refresh" app:showAsAction="always" />
 </menu>
