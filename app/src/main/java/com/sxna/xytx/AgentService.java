@@ -133,7 +133,7 @@ public class AgentService extends Service {
                     lastUnread = 0;
                     try { ShortcutBadger.removeCount(AgentService.this); } catch (Exception ignored) {}
                 } else {
-                    if (unread > lastUnread && notifyEnabled) notifyMessage(preview, conversation, unread, sound);
+                    if (unread > lastUnread && notifyEnabled) notifyMessage(preview, conversation, unread, sound, data.optBoolean("vibrate", true));
                     lastUnread = unread;
                     try { ShortcutBadger.applyCount(AgentService.this, unread); } catch (Exception ignored) {}
                 }
@@ -160,22 +160,32 @@ public class AgentService extends Service {
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .build();
-        makeMessageChannel(nm, "xytx_messages2_ding", "新客服消息 · 叮咚", R.raw.xytx_ding, attrs);
-        makeMessageChannel(nm, "xytx_messages2_chime", "新客服消息 · 清脆", R.raw.xytx_chime, attrs);
-        makeMessageChannel(nm, "xytx_messages2_pop", "新客服消息 · 气泡", R.raw.xytx_pop, attrs);
-        makeMessageChannel(nm, "xytx_messages2_alert", "新客服消息 · 响亮", R.raw.xytx_alert, attrs);
-        makeMessageChannel(nm, "xytx_messages2_bright", "新客服消息 · 高音", R.raw.xytx_bright, attrs);
-        makeMessageChannel(nm, "xytx_messages2_beep", "新客服消息 · 短促", R.raw.xytx_beep, attrs);
-        makeMessageChannel(nm, "xytx_messages2_long", "新客服消息 · 2秒长音", R.raw.xytx_long, attrs);
-        makeMessageChannel(nm, "xytx_messages2_alarm2", "新客服消息 · 2秒警报", R.raw.xytx_alarm2, attrs);
-        makeMessageChannel(nm, "xytx_messages2_soft2", "新客服消息 · 2秒柔和", R.raw.xytx_soft2, attrs);
+        makeMessageChannel(nm, "xytx_messages2_ding", "新客服消息 · 叮咚", R.raw.xytx_ding, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_chime", "新客服消息 · 清脆", R.raw.xytx_chime, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_pop", "新客服消息 · 气泡", R.raw.xytx_pop, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_alert", "新客服消息 · 响亮", R.raw.xytx_alert, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_bright", "新客服消息 · 高音", R.raw.xytx_bright, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_beep", "新客服消息 · 短促", R.raw.xytx_beep, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_long", "新客服消息 · 2秒长音", R.raw.xytx_long, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_alarm2", "新客服消息 · 2秒警报", R.raw.xytx_alarm2, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_soft2", "新客服消息 · 2秒柔和", R.raw.xytx_soft2, attrs, true);
+        makeMessageChannel(nm, "xytx_messages2_ding_nv", "新客服消息 · 叮咚（不振动）", R.raw.xytx_ding, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_chime_nv", "新客服消息 · 清脆（不振动）", R.raw.xytx_chime, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_pop_nv", "新客服消息 · 气泡（不振动）", R.raw.xytx_pop, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_alert_nv", "新客服消息 · 响亮（不振动）", R.raw.xytx_alert, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_bright_nv", "新客服消息 · 高音（不振动）", R.raw.xytx_bright, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_beep_nv", "新客服消息 · 短促（不振动）", R.raw.xytx_beep, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_long_nv", "新客服消息 · 2秒长音（不振动）", R.raw.xytx_long, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_alarm2_nv", "新客服消息 · 2秒警报（不振动）", R.raw.xytx_alarm2, attrs, false);
+        makeMessageChannel(nm, "xytx_messages2_soft2_nv", "新客服消息 · 2秒柔和（不振动）", R.raw.xytx_soft2, attrs, false);
     }
 
 
-    private void makeMessageChannel(NotificationManager nm, String id, String name, int soundRes, AudioAttributes attrs) {
+    private void makeMessageChannel(NotificationManager nm, String id, String name, int soundRes, AudioAttributes attrs, boolean vibrate) {
         NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("访客发来的新消息");
-        ch.enableVibration(true);
+        ch.enableVibration(vibrate);
+        if (vibrate) ch.setVibrationPattern(new long[]{0, 250, 120, 250});
         ch.setShowBadge(true);
         ch.enableLights(true);
         ch.setSound(Uri.parse("android.resource://" + getPackageName() + "/" + soundRes), attrs);
@@ -205,8 +215,8 @@ public class AgentService extends Service {
         return b.build();
     }
 
-    private void notifyMessage(String preview, String conversation, int unread, String sound) {
-        String channel = "xytx_messages2_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound) || "long".equals(sound) || "alarm2".equals(sound) || "soft2".equals(sound)) ? sound : "ding");
+    private void notifyMessage(String preview, String conversation, int unread, String sound, boolean vibrate) {
+        String channel = "xytx_messages2_" + (("chime".equals(sound) || "pop".equals(sound) || "alert".equals(sound) || "bright".equals(sound) || "beep".equals(sound) || "long".equals(sound) || "alarm2".equals(sound) || "soft2".equals(sound)) ? sound : "ding") + (vibrate ? "" : "_nv");
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, channel)
                 .setSmallIcon(R.drawable.ic_stat_chat)
                 .setContentTitle("新客服消息")
