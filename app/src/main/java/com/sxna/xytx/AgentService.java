@@ -48,7 +48,7 @@ public class AgentService extends Service {
         @Override
         public void run() {
             pollOnce();
-            handler.postDelayed(this, 8000L);
+            handler.postDelayed(this, 5000L);
         }
     };
 
@@ -231,6 +231,12 @@ public class AgentService extends Service {
                 .setContentIntent(openIntent(conversation));
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        AgentService.start(getApplicationContext(), baseUrl);
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override

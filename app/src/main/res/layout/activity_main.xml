@@ -19,35 +19,7 @@
             android:elevation="0dp"
             app:titleTextColor="@color/ink" />
 
-        <LinearLayout
-            android:id="@+id/mqttBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="18dp"
-            android:layout_gravity="top|start"
-            android:layout_marginLeft="56dp"
-            android:layout_marginTop="1dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingLeft="5dp"
-            android:paddingRight="5dp"
-            android:background="@drawable/bg_mqtt_badge"
-            android:visibility="gone">
 
-            <View
-                android:id="@+id/mqttDot"
-                android:layout_width="5dp"
-                android:layout_height="5dp"
-                android:background="@drawable/dot_mqtt_off" />
-
-            <TextView
-                android:id="@+id/mqttBadgeText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="4dp"
-                android:text="MQ"
-                android:textSize="8sp"
-                android:textColor="#475569" />
-        </LinearLayout>
     </FrameLayout>
 
     <ProgressBar

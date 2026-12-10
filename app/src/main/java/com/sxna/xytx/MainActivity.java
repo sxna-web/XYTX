@@ -48,7 +48,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.7";
+    private static final String APP_VERSION = "1.2.9";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -67,6 +67,10 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout mqttBadge;
     private View mqttDot;
     private TextView mqttBadgeText;
+    private boolean mqttNotifyOn = false, mqttTextOn = false, mqttOnline = false;
+    private boolean presenceOnline = false;
+    private String presenceSuffix = "";
+    private String appTitle = "XYTX 客服";
     private ValueCallback<Uri[]> filePathCallback;
     private String baseUrl;
     private int siteIndex;
@@ -135,6 +139,22 @@ public class MainActivity extends AppCompatActivity {
         if (item != null && item.getActionView() != null) item.getActionView().setOnClickListener(v -> action.run());
     }
 
+    private void renderCombinedTitle() {
+        try {
+            StringBuilder sb = new StringBuilder();
+            boolean mqtt = mqttNotifyOn || mqttTextOn;
+            if (mqtt) sb.append("● ").append(mqttTextOn ? "MQTT" : "MQ");
+            if (!presenceSuffix.isEmpty()) { if (sb.length() > 0) sb.append("\n"); sb.append("● ").append(presenceSuffix); }
+            else if (!mqtt) sb.append(appTitle);
+            else { sb.append("\n").append(appTitle); }
+            SpannableString s = new SpannableString(sb.toString());
+            if (mqtt) s.setSpan(new android.text.style.ForegroundColorSpan(mqttOnline ? 0xFF22C55E : 0xFF94A3B8), 0, 1, 0);
+            int p = sb.indexOf("● ", mqtt ? 2 : 0);
+            if (p >= 0) s.setSpan(new android.text.style.ForegroundColorSpan(presenceOnline ? 0xFF22C55E : 0xFF94A3B8), p, p + 1, 0);
+            applyToolbarTitle(s);
+        } catch (Exception ignored) {}
+    }
+
     private void applyToolbarTitle(CharSequence title) {
         if (getSupportActionBar() != null) getSupportActionBar().setTitle(title);
         if (toolbar == null) return;
@@ -147,9 +167,11 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
             if (tv != null) {
-                tv.setTextSize(12);
+                tv.setTextSize(11);
+                tv.setSingleLine(false);
+                tv.setMaxLines(2);
                 tv.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
-                tv.setTranslationY(11 * getResources().getDisplayMetrics().density);
+                tv.setTranslationY(7 * getResources().getDisplayMetrics().density);
             }
         } catch (Exception ignored) {}
     }
@@ -159,7 +181,7 @@ public class MainActivity extends AppCompatActivity {
         public void setThreadOpen(final boolean open) {
             runOnUiThread(() -> {
                 threadOpen = open;
-                if (toolbar != null) toolbar.setNavigationIcon(open ? getDrawable(R.drawable.ic_arrow_back) : null);
+                if (toolbar != null) toolbar.setNavigationIcon(open ? getDrawable(R.drawable.ic_arrow_back) : getDrawable(R.drawable.ic_blank));
             });
         }
 
@@ -173,11 +195,9 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void setMqttStatus(final boolean notifyOn, final boolean textOn, final boolean online) {
             runOnUiThread(() -> {
-                if (mqttBadge == null) return;
-                if (!notifyOn && !textOn) { mqttBadge.setVisibility(View.GONE); return; }
-                mqttBadge.setVisibility(View.VISIBLE);
-                mqttBadgeText.setText(textOn ? "MQTT" : "MQ");
-                mqttDot.setBackgroundResource(online ? R.drawable.dot_mqtt_on : R.drawable.dot_mqtt_off);
+                mqttNotifyOn = notifyOn; mqttTextOn = textOn; mqttOnline = online;
+                if (mqttBadge != null) mqttBadge.setVisibility(View.GONE);
+                renderCombinedTitle();
             });
         }
 
@@ -185,9 +205,8 @@ public class MainActivity extends AppCompatActivity {
         public void setPresenceTitle(final boolean online, final String suffix) {
             runOnUiThread(() -> {
                 try {
-                    SpannableString s = new SpannableString("● " + (suffix == null ? "" : suffix));
-                    s.setSpan(new android.text.style.ForegroundColorSpan(online ? 0xFF22C55E : 0xFF94A3B8), 0, 1, 0);
-                    applyToolbarTitle(s);
+                    presenceOnline = online; presenceSuffix = suffix == null ? "" : String.format("%-6s", suffix.length() > 6 ? suffix.substring(suffix.length() - 6) : suffix);
+                    renderCombinedTitle();
                 } catch (Exception ignored) {}
             });
         }
@@ -323,11 +342,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadSupport() {
-        String path = "/support?app=1&_=" + System.currentTimeMillis();
         String conv = getIntent().getStringExtra("conversation");
-        if (conv != null && !conv.isEmpty()) {
-            path += "&conversation=" + Uri.encode(conv);
+        if (conv == null || conv.isEmpty()) {
+            loadSupportList();
+            return;
         }
+        String path = "/support?app=1&_=" + System.currentTimeMillis() + "&conversation=" + Uri.encode(conv);
         webView.loadUrl(baseUrl + path);
     }
 
