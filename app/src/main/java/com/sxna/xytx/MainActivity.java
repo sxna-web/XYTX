@@ -31,6 +31,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.text.TextUtils;
 
 import org.json.JSONObject;
 
@@ -47,7 +48,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.10";
+    private static final String APP_VERSION = "1.2.11";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -160,11 +161,15 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
             if (tv != null) {
+                float d = getResources().getDisplayMetrics().density;
                 tv.setTextSize(11);
                 tv.setSingleLine(false);
                 tv.setMaxLines(2);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setPadding((int) (10 * d), 0, 0, 0);
+                tv.setMaxWidth(Math.max((int) (110 * d), getResources().getDisplayMetrics().widthPixels - (int) (240 * d)));
                 tv.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
-                tv.setTranslationY(7 * getResources().getDisplayMetrics().density);
+                tv.setTranslationY(7 * d);
             }
         } catch (Exception ignored) {}
     }
@@ -611,6 +616,12 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) webView.evaluateJavascript("window.xytxRefreshNow && window.xytxRefreshNow()", null);
     }
 
     @Override
