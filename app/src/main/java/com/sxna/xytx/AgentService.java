@@ -137,6 +137,7 @@ public class AgentService extends Service {
                     lastUnread = unread;
                     try { ShortcutBadger.applyCount(AgentService.this, unread); } catch (Exception ignored) {}
                 }
+                try { if (lastUnread > 0) ShortcutBadger.applyCount(AgentService.this, lastUnread); else ShortcutBadger.removeCount(AgentService.this); } catch (Exception ignored) {}
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_LAST_UNREAD, lastUnread).apply();
             } catch (Exception ignored) {
             } finally {
