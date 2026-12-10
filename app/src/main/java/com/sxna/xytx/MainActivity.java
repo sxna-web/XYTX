@@ -30,6 +30,7 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import org.json.JSONObject;
 
@@ -46,7 +47,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.1";
+    private static final String APP_VERSION = "1.2.2";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -122,6 +123,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    private void bindActionView(Menu menu, int id, Runnable action) {
+        MenuItem item = menu.findItem(id);
+        if (item != null && item.getActionView() != null) item.getActionView().setOnClickListener(v -> action.run());
+    }
+
+    private void applyToolbarTitle(CharSequence title) {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle(title);
+        if (toolbar == null) return;
+        try {
+            int id = getResources().getIdentifier("action_bar_title", "id", getPackageName());
+            TextView tv = id != 0 ? toolbar.findViewById(id) : null;
+            if (tv == null) {
+                for (int i = 0; i < toolbar.getChildCount(); i++) {
+                    if (toolbar.getChildAt(i) instanceof TextView) { tv = (TextView) toolbar.getChildAt(i); break; }
+                }
+            }
+            if (tv != null) {
+                tv.setTextSize(13);
+                tv.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
+                tv.setTranslationY(6 * getResources().getDisplayMetrics().density);
+            }
+        } catch (Exception ignored) {}
+    }
+
     private class AgentBridge {
         @JavascriptInterface
         public void setThreadOpen(final boolean open) {
@@ -144,7 +169,7 @@ public class MainActivity extends AppCompatActivity {
                 try {
                     SpannableString s = new SpannableString("● " + (suffix == null ? "" : suffix));
                     s.setSpan(new android.text.style.ForegroundColorSpan(online ? 0xFF22C55E : 0xFF94A3B8), 0, 1, 0);
-                    if (getSupportActionBar() != null) getSupportActionBar().setTitle(s);
+                    applyToolbarTitle(s);
                 } catch (Exception ignored) {}
             });
         }
@@ -455,6 +480,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main, menu);
+        bindActionView(menu, R.id.action_admin, () -> webView.loadUrl(baseUrl + "/admin"));
+        bindActionView(menu, R.id.action_shop, () -> webView.loadUrl(baseUrl + "/"));
+        bindActionView(menu, R.id.action_reload, () -> webView.evaluateJavascript("window.xytxReload ? window.xytxReload() : location.reload()", null));
         return true;
     }
 
