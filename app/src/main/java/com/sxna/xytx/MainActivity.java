@@ -31,6 +31,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.LinearLayout;
 
 import org.json.JSONObject;
 
@@ -47,7 +48,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.4";
+    private static final String APP_VERSION = "1.2.5";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -63,6 +64,9 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progress;
     private Toolbar toolbar;
     private volatile boolean threadOpen = false;
+    private LinearLayout mqttBadge;
+    private View mqttDot;
+    private TextView mqttBadgeText;
     private ValueCallback<Uri[]> filePathCallback;
     private String baseUrl;
     private int siteIndex;
@@ -83,6 +87,9 @@ public class MainActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("XYTX 客服");
         }
 
+        mqttBadge = findViewById(R.id.mqttBadge);
+        mqttDot = findViewById(R.id.mqttDot);
+        mqttBadgeText = findViewById(R.id.mqttBadgeText);
         progress = findViewById(R.id.progress);
         webView = findViewById(R.id.webView);
         setupWebView();
@@ -160,6 +167,17 @@ public class MainActivity extends AppCompatActivity {
         public void openUrl(final String url) {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void setMqttStatus(final boolean notifyOn, final boolean textOn, final boolean online) {
+            runOnUiThread(() -> {
+                if (mqttBadge == null) return;
+                if (!notifyOn && !textOn) { mqttBadge.setVisibility(View.GONE); return; }
+                mqttBadge.setVisibility(View.VISIBLE);
+                mqttBadgeText.setText(textOn ? "MQTT" : "MQ");
+                mqttDot.setBackgroundResource(online ? R.drawable.dot_mqtt_on : R.drawable.dot_mqtt_off);
             });
         }
 
