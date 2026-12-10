@@ -45,7 +45,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.1.6";
+    private static final String APP_VERSION = "1.1.8";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -443,6 +443,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main, menu);
+        MenuItem welcome = menu.findItem(R.id.action_auto);
+        if (welcome != null && welcome.getActionView() != null) {
+            welcome.getActionView().setOnClickListener(v -> webView.evaluateJavascript("window.xytxOpenAuto && window.xytxOpenAuto()", null));
+        }
         return true;
     }
 
