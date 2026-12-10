@@ -31,7 +31,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.LinearLayout;
 
 import org.json.JSONObject;
 
@@ -64,9 +63,6 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progress;
     private Toolbar toolbar;
     private volatile boolean threadOpen = false;
-    private LinearLayout mqttBadge;
-    private View mqttDot;
-    private TextView mqttBadgeText;
     private boolean mqttNotifyOn = false, mqttTextOn = false, mqttOnline = false;
     private boolean presenceOnline = false;
     private String presenceSuffix = "";
@@ -91,9 +87,6 @@ public class MainActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("XYTX 客服");
         }
 
-        mqttBadge = findViewById(R.id.mqttBadge);
-        mqttDot = findViewById(R.id.mqttDot);
-        mqttBadgeText = findViewById(R.id.mqttBadgeText);
         progress = findViewById(R.id.progress);
         webView = findViewById(R.id.webView);
         setupWebView();
@@ -196,7 +189,6 @@ public class MainActivity extends AppCompatActivity {
         public void setMqttStatus(final boolean notifyOn, final boolean textOn, final boolean online) {
             runOnUiThread(() -> {
                 mqttNotifyOn = notifyOn; mqttTextOn = textOn; mqttOnline = online;
-                if (mqttBadge != null) mqttBadge.setVisibility(View.GONE);
                 renderCombinedTitle();
             });
         }
@@ -214,9 +206,9 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void setTitle(final String title) {
             runOnUiThread(() -> {
-                if (getSupportActionBar() != null) {
-                    getSupportActionBar().setTitle(title == null || title.isEmpty() ? "XYTX 客服" : title);
-                }
+                appTitle = title == null || title.isEmpty() ? "XYTX 客服" : title;
+                presenceSuffix = "";
+                renderCombinedTitle();
             });
         }
     }
@@ -353,7 +345,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadSupportList() {
         webView.loadUrl(baseUrl + "/support?app=1&list=1&_=" + System.currentTimeMillis());
-        if (getSupportActionBar() != null) getSupportActionBar().setTitle("XYTX 客服");
+        appTitle = "XYTX 客服";
+        presenceSuffix = "";
+        renderCombinedTitle();
     }
 
     private void selectSite() {
