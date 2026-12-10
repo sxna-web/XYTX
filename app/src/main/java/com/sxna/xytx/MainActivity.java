@@ -48,7 +48,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.5";
+    private static final String APP_VERSION = "1.2.6";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -147,9 +147,9 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
             if (tv != null) {
-                tv.setTextSize(13);
+                tv.setTextSize(12);
                 tv.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
-                tv.setTranslationY(6 * getResources().getDisplayMetrics().density);
+                tv.setTranslationY(11 * getResources().getDisplayMetrics().density);
             }
         } catch (Exception ignored) {}
     }
