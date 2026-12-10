@@ -47,7 +47,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.9";
+    private static final String APP_VERSION = "1.2.10";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -101,9 +101,9 @@ public class MainActivity extends AppCompatActivity {
             baseUrl = resolveBase(sp, siteIndex);
         }
         SharedPreferences cacheSp = getSharedPreferences(PREFS, MODE_PRIVATE);
-        if (cacheSp.getInt("cache_version", 0) < 7) {
+        if (cacheSp.getInt("cache_version", 0) < 8) {
             webView.clearCache(true);
-            cacheSp.edit().putInt("cache_version", 7).apply();
+            cacheSp.edit().putInt("cache_version", 8).apply();
         }
         loadSupport();
 
@@ -269,6 +269,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
+                if (url != null && url.contains("/support")) {
+                    view.evaluateJavascript("(function(){document.body&&document.body.classList.add('app-mode');var s=document.createElement('style');s.textContent='.support-head,.thread-head,.product-fab{display:none!important}';document.head&&document.head.appendChild(s);})()", null);
+                }
             }
 
             @Override
