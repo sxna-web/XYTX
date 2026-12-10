@@ -47,7 +47,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
-    private static final String APP_VERSION = "1.2.2";
+    private static final String APP_VERSION = "1.2.4";
     private static final String UPDATE_API = "https://api.github.com/repos/sxna-web/XYTX/releases/latest";
     private static final String PREFS = "xytx_agent";
     private static final String KEY_SITE = "site_index";
@@ -487,10 +487,34 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        MenuItem a = menu.findItem(R.id.action_mqtt_notify);
+        MenuItem b = menu.findItem(R.id.action_mqtt_text);
+        if (a != null) a.setChecked(sp.getBoolean("mqtt_notify", true));
+        if (b != null) b.setChecked(sp.getBoolean("mqtt_text", false));
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_chat) {
             loadSupport();
+            return true;
+        } else if (id == R.id.action_mqtt_notify) {
+            SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+            boolean on = !sp.getBoolean("mqtt_notify", true);
+            sp.edit().putBoolean("mqtt_notify", on).apply();
+            item.setChecked(on);
+            webView.evaluateJavascript("window.xytxSetMqttNotify && window.xytxSetMqttNotify(" + on + ")", null);
+            return true;
+        } else if (id == R.id.action_mqtt_text) {
+            SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+            boolean on = !sp.getBoolean("mqtt_text", false);
+            sp.edit().putBoolean("mqtt_text", on).apply();
+            item.setChecked(on);
+            webView.evaluateJavascript("window.xytxSetMqttText && window.xytxSetMqttText(" + on + ")", null);
             return true;
         } else if (id == R.id.action_auto) {
             webView.evaluateJavascript("window.xytxOpenAuto && window.xytxOpenAuto()", null);

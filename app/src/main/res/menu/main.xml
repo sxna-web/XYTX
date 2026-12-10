@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_mqtt_notify" android:title="MQTT 提醒" android:checkable="true" app:showAsAction="never" />
+    <item android:id="@+id/action_mqtt_text" android:title="MQTT 文字（不建议）" android:checkable="true" app:showAsAction="never" />
     <item android:id="@+id/action_notify" android:title="新消息提醒设置" android:icon="@drawable/ic_bell" app:showAsAction="never" />
     <item android:id="@+id/action_chat" android:title="客服聊天" app:showAsAction="never" />
     <item android:id="@+id/action_list" android:title="会话列表" app:showAsAction="never" />
