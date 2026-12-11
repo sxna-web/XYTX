@@ -10,8 +10,8 @@ android {
         applicationId "com.sxna.xytx"
         minSdk 24
         targetSdk 34
-        versionCode 32
-        versionName "1.2.12"
+        versionCode 33
+        versionName "1.2.13"
     }
 
     buildTypes {
