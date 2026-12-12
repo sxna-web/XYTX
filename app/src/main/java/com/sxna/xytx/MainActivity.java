@@ -112,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
 
         requestRuntimePermissions();
         AgentService.start(this, baseUrl);
+        checkUpdate();
         maybeShowKeepAliveGuide();
         checkForUpdate(false);
 
@@ -241,6 +242,44 @@ public class MainActivity extends AppCompatActivity {
         String custom = sp.getString(KEY_CUSTOM, "");
         if (custom != null && custom.startsWith("https://")) return trimSlash(custom);
         return SITES[idx];
+    }
+
+    private void checkUpdate() {
+        final String base = baseUrl;
+        if (base == null || base.isEmpty()) return;
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(base + "/api/agent/version").openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Accept", "application/json");
+                if (conn.getResponseCode() != 200) return;
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                }
+                JSONObject j = new JSONObject(sb.toString());
+                int code = j.optInt("version_code", 0);
+                String url = j.optString("url", "");
+                String name = j.optString("version_name", "");
+                String notes = j.optString("notes", "");
+                if (code > BuildConfig.VERSION_CODE && url.startsWith("https://")) {
+                    runOnUiThread(() -> new android.app.AlertDialog.Builder(this)
+                        .setTitle("发现新版本 " + name)
+                        .setMessage(notes.isEmpty() ? "有新版本可用，建议更新。" : notes)
+                        .setPositiveButton("去更新", (d, w) -> {
+                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                        })
+                        .setNegativeButton("稍后", null)
+                        .show());
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "xytx-update").start();
     }
 
     private String trimSlash(String url) {
