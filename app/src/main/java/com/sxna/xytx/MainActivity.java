@@ -247,6 +247,9 @@ public class MainActivity extends AppCompatActivity {
     private void checkUpdate() {
         final String base = baseUrl;
         if (base == null || base.isEmpty()) return;
+        final int currentVersion;
+        try { currentVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+        catch (Exception e) { return; }
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
@@ -265,7 +268,7 @@ public class MainActivity extends AppCompatActivity {
                 String url = j.optString("url", "");
                 String name = j.optString("version_name", "");
                 String notes = j.optString("notes", "");
-                if (code > BuildConfig.VERSION_CODE && url.startsWith("https://")) {
+                if (code > currentVersion && url.startsWith("https://")) {
                     runOnUiThread(() -> new android.app.AlertDialog.Builder(this)
                         .setTitle("发现新版本 " + name)
                         .setMessage(notes.isEmpty() ? "有新版本可用，建议更新。" : notes)
