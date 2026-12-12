@@ -577,7 +577,7 @@ public class MainActivity extends AppCompatActivity {
             if (on) {
                 new android.app.AlertDialog.Builder(this)
                     .setTitle("开启 MQTT 文字（风险提示）")
-                    .setMessage("MQTT 文字会把聊天正文经过公共 Broker，可能被订阅、伪造或丢失；仅建议在额度不足或明显延迟时临时开启。\n\n图片、语音、文件仍走服务器，额度用完时不可用。")
+                    .setMessage("MQTT 文字会把聊天正文经过公共 Broker，可能被其他人订阅看到消息内容、伪造或丢失；仅建议在额度不足或明显延迟时临时开启。\n\n图片、语音、文件仍走服务器，额度用完时不可用。")
                     .setPositiveButton("仍然开启", (d, w) -> {
                         sp.edit().putBoolean("mqtt_text", true).apply();
                         item.setChecked(true);
