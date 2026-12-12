@@ -168,8 +168,9 @@ public class MainActivity extends AppCompatActivity {
                 tv.setSingleLine(false);
                 tv.setMaxLines(2);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
-                tv.setPadding((int) (10 * d), 0, 0, 0);
-                tv.setMaxWidth(Math.max((int) (110 * d), getResources().getDisplayMetrics().widthPixels - (int) (240 * d)));
+                tv.setPadding((int) (14 * d), 0, 0, 0);
+                tv.setLineSpacing(5 * d, 1f);
+                tv.setMaxWidth(Math.max((int) (110 * d), getResources().getDisplayMetrics().widthPixels - (int) (260 * d)));
                 tv.setGravity(android.view.Gravity.BOTTOM | android.view.Gravity.START);
                 tv.setTranslationY(7 * d);
             }
