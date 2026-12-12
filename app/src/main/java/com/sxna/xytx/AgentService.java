@@ -25,6 +25,12 @@ import androidx.core.content.ContextCompat;
 
 import org.json.JSONObject;
 
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -43,12 +49,15 @@ public class AgentService extends Service {
     private boolean polling = false;
     private int lastUnread = 0;
     private PowerManager.WakeLock wakeLock;
+    private okhttp3.OkHttpClient wsClient;
+    private okhttp3.WebSocket webSocket;
+    private boolean wsStarted = false;
 
     private final Runnable poller = new Runnable() {
         @Override
         public void run() {
             pollOnce();
-            handler.postDelayed(this, 5000L);
+            handler.postDelayed(this, 30000L);
         }
     };
 
@@ -91,6 +100,7 @@ public class AgentService extends Service {
         } catch (Exception ignored) {}
         handler.removeCallbacks(poller);
         handler.post(poller);
+        startRealtime();
         return START_STICKY;
     }
 
@@ -145,6 +155,31 @@ public class AgentService extends Service {
                 polling = false;
             }
         }, "xytx-poll").start();
+    }
+
+    private void startRealtime() {
+        if (wsStarted || baseUrl.isEmpty()) return;
+        wsStarted = true;
+        try {
+            String wsUrl = baseUrl.replaceFirst("^https://", "wss://").replaceFirst("^http://", "ws://") + "/ws/agent?key=xytx-agent";
+            if (wsClient == null) wsClient = new okhttp3.OkHttpClient.Builder().build();
+            okhttp3.Request req = new okhttp3.Request.Builder().url(wsUrl).build();
+            webSocket = wsClient.newWebSocket(req, new okhttp3.WebSocketListener() {
+                @Override public void onOpen(okhttp3.WebSocket ws, okhttp3.Response response) { }
+                @Override public void onMessage(okhttp3.WebSocket ws, String text) { pollOnce(); }
+                @Override public void onFailure(okhttp3.WebSocket ws, Throwable t, okhttp3.Response response) {
+                    webSocket = null; wsStarted = false;
+                    handler.postDelayed(() -> startRealtime(), 15000L);
+                }
+                @Override public void onClosed(okhttp3.WebSocket ws, int code, String reason) {
+                    webSocket = null; wsStarted = false;
+                    handler.postDelayed(() -> startRealtime(), 15000L);
+                }
+            });
+        } catch (Exception e) {
+            wsStarted = false;
+            handler.postDelayed(() -> startRealtime(), 20000L);
+        }
     }
 
     private void createChannels() {
@@ -241,6 +276,7 @@ public class AgentService extends Service {
 
     @Override
     public void onDestroy() {
+        try { if (webSocket != null) webSocket.close(1000, "bye"); } catch (Exception ignored) {}
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
         handler.removeCallbacks(poller);
         super.onDestroy();
